@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Human-AI-LaminArc</title>
+  <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080d12;
+      --panel: #0e1620;
+      --panel-active: #132232;
+      --border: rgba(56, 189, 248, 0.24);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --text: #e6edf3;
+      --muted: #cbd5e1;
+      --font-display: 'Michroma', sans-serif;
+      --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+      background: radial-gradient(circle at 50% 0%, #102436 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      max-width: 780px;
+      margin: 0 auto 24px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(1.2rem, 3.4vw, 1.75rem);
+      letter-spacing: 0.06em;
+      line-height: 1.35;
+      color: var(--accent);
+    }
+
+    .sub {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 0.96rem;
+    }
+
+    .toolbar {
+      max-width: 1120px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .controls,
+    .dots {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.ctrl,
+    button.dot {
+      font-family: var(--font-display);
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    button.ctrl {
+      padding: 8px 13px;
+      font-size: 0.66rem;
+      letter-spacing: 0.06em;
+    }
+
+    button.ctrl:hover {
+      border-color: var(--accent);
+      background: var(--panel-active);
+    }
+
+    button.dot {
+      padding: 7px 11px;
+      font-size: 0.62rem;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+
+    button.dot.is-active {
+      color: #061018;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .carousel-viewport {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      cursor: grab;
+      padding: 10px 0 18px;
+      touch-action: pan-y;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    }
+
+    .carousel-viewport.is-dragging {
+      cursor: grabbing;
+      user-select: none;
+    }
+
+    .carousel-track {
+      display: flex;
+      gap: 20px;
+      width: max-content;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .slide {
+      position: relative;
+      flex: 0 0 clamp(300px, 68vw, 620px);
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 24px 26px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .slide::before {
+      content: "";
+      display: block;
+      flex-shrink: 0;
+      aspect-ratio: 2.6 / 1;
+      margin: -24px -26px 18px;
+      background: var(--card-bg, none) center / cover no-repeat;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .slide-footer { margin-top: auto; }
+
+    .slide:hover {
+      border-color: var(--accent);
+      box-shadow: 0 16px 42px rgba(56, 189, 248, 0.16);
+    }
+
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tag {
+      font-family: var(--font-display);
+      font-size: 0.64rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(8, 13, 18, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+
+    .rail {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .slide-title {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(1rem, 2.2vw, 1.32rem);
+      letter-spacing: 0.05em;
+      line-height: 1.35;
+      color: #f8fafc;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .slide-desc {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.96rem;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .slide-desc strong {
+      color: #ffffff;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(226, 232, 240, 0.16);
+    }
+
+    .launch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      background: rgba(8, 13, 18, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .launch:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .step-num {
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .step-num { white-space: nowrap; }
+
+    .launches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .latest {
+      display: block;
+      margin: 0 0 18px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: rgba(8, 13, 18, 0.82);
+      color: #f8fafc;
+      text-decoration: none;
+      line-height: 1.4;
+    }
+
+    .latest[hidden] { display: none; }
+
+    .latest span {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-display);
+      font-size: 0.6rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    /* phones: the four cards stack and hold still */
+    @media (max-width: 759px) {
+      .toolbar { display: none; }
+
+      .carousel-viewport {
+        cursor: auto;
+        touch-action: auto;
+        -webkit-mask-image: none;
+        mask-image: none;
+      }
+
+      .carousel-track {
+        flex-direction: column;
+        width: auto;
+        transform: none !important;
+      }
+
+      .slide { flex: none; padding: 20px 18px; }
+
+      .slide::before { margin: -20px -18px 16px; }
+
+      .slide[aria-hidden="true"] { display: none; }
+    }
+
+    html {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.55) var(--bg);
+    }
+
+    @media (min-width: 760px) {
+      body { padding: clamp(10px, 2.6vh, 28px) 16px; }
+
+      header { margin-bottom: clamp(8px, 2vh, 24px); }
+
+      h1 { margin-bottom: clamp(2px, 0.8vh, 10px); }
+
+      .toolbar { margin-bottom: clamp(4px, 1.2vh, 16px); }
+
+      .carousel-viewport { padding: 4px 0 6px; }
+
+      .slide { min-height: 0; padding: clamp(12px, 2.2vh, 24px) 24px; }
+
+      .slide::before {
+        aspect-ratio: auto;
+        height: clamp(70px, calc(100vh - 535px), 240px);
+        margin: calc(-1 * clamp(12px, 2.2vh, 24px)) -24px clamp(10px, 1.8vh, 18px);
+        background-size: var(--card-size, cover);
+        background-color: var(--card-fill, transparent);
+      }
+
+      .slide-top { margin-bottom: clamp(6px, 1.4vh, 14px); }
+
+      .slide-title { margin-bottom: clamp(4px, 1vh, 10px); }
+
+      .slide-desc { margin-bottom: clamp(8px, 1.6vh, 20px); line-height: 1.45; }
+
+      .latest { margin-bottom: clamp(8px, 1.5vh, 18px); padding: 6px 12px; }
+
+      .latest span { margin-bottom: 1px; }
+
+      .slide-footer { padding-top: clamp(8px, 1.4vh, 14px); }
+
+      .launch { padding: 7px 14px; }
+    }
+
+    /* the hub's wordmark, at eyebrow size */
+    .eyebrow {
+      display: flex;
+      width: max-content;
+      align-items: center;
+      gap: 0.5em;
+      margin-bottom: clamp(2px, 0.8vh, 8px);
+      font-family: 'Orbitron', var(--font-display);
+      font-size: clamp(1rem, 2.6vh, 1.35rem);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .eyebrow b {
+      font-weight: 400;
+      color: var(--accent);
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+    }
+
+    .eyebrow em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .eyebrow:hover span,
+    .eyebrow:focus-visible span { text-shadow: 0 0 12px rgba(56, 189, 248, 0.7); }
+
+    .foot {
+      margin-top: clamp(4px, 1.4vh, 20px);
+      text-align: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .foot a { color: var(--accent); text-decoration: none; }
+
+    .foot a:hover,
+    .foot a:focus-visible { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="eyebrow" href="https://jv-projects.tfmsupport.workers.dev/" target="_blank" rel="noopener noreferrer" aria-label="UXinOPSIntel"><b aria-hidden="true">❖</b><span>UX<em>in</em>OPSIntel</span></a>
+      <h1>Human-AI-LaminArc</h1>
+      <p class="sub">Continuous laminar stream from structural stack and boundary protocol into live runs and peer transcripts.</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="controls" aria-label="Carousel playback and step controls">
+        <button type="button" class="ctrl" id="prevBtn">◂ Prev</button>
+        <button type="button" class="ctrl" id="nextBtn">Next ▸</button>
+        <button type="button" class="ctrl" id="togglePlay" aria-pressed="false">Pause</button>
+      </div>
+      <div class="dots" id="stagePills" aria-label="Jump to stream stage">
+        <button type="button" class="dot is-active" data-stage="0">01 Thesis</button>
+        <button type="button" class="dot" data-stage="1">02 Theory</button>
+        <button type="button" class="dot" data-stage="2">03 Tool</button>
+        <button type="button" class="dot" data-stage="3">04 Transcript</button>
+      </div>
+    </div>
+
+    <div class="carousel-viewport" id="viewport" tabindex="0" aria-roledescription="carousel" aria-label="Human-AI-LaminArc stages">
+      <div class="carousel-track" id="track">
+        <article class="slide" data-stage="0" style="--card-bg: url('images/Image1.jpg');">
+          <div>
+            <div class="slide-top">
+              <span class="tag">01 · STACK</span>
+              <span class="rail">STREAM 01 → 02</span>
+            </div>
+            <h2 class="slide-title">Thesis</h2>
+            <p class="slide-desc"><strong>Mapping the Structural Stack:</strong> Maps six layers from Human Objectives down to Physical Infrastructure, showing why influence cannot transfer directly without being compiled into the next layer's native constraints.</p>
+          </div>
+          <div class="slide-footer">
+            <a class="launch" href="https://jv7t9.github.io/human-ai-relations/" target="_blank" rel="noopener noreferrer">Open Thesis ↗</a>
+            <span class="step-num">STAGE 01 / 04</span>
+          </div>
+        </article>
+
+        <article class="slide" data-stage="1" style="--card-bg: url('images/Image2.jpg');">
+          <div>
+            <div class="slide-top">
+              <span class="tag">02 · PROTOCOL †</span>
+              <span class="rail">STREAM 02 → 03</span>
+            </div>
+            <h2 class="slide-title">Theory</h2>
+            <p class="slide-desc"><strong>The Theory of Cross-Layer Translation:</strong> Formalizes the <code>†</code> boundary protocol—Substrate, Representation, and Mechanism transform while Meaning Survives through Survival, Loss, and Emergence.</p>
+          </div>
+          <div class="slide-footer">
+            <a class="launch" href="https://jv7t9.github.io/Cross-Layer-Translation/" target="_blank" rel="noopener noreferrer">Open Theory ↗</a>
+            <span class="step-num">STAGE 02 / 04</span>
+          </div>
+        </article>
+
+        <article class="slide" data-stage="2" style="--card-bg: url('images/Image3.jpg');">
+          <div>
+            <div class="slide-top">
+              <span class="tag">03 · CRUCIBLE</span>
+              <span class="rail">STREAM 03 → 04</span>
+            </div>
+            <h2 class="slide-title">Tool</h2>
+            <p class="slide-desc"><strong>Translation Cryptographer:</strong> Tests real incidents under load, splitting observations into Survived, Lost, Consequence Space, and dial states. Its results are filed in the Crypt.</p>
+            <a class="latest" href="https://glyphtek.github.io/cryptographer/crypt.html" target="_blank" rel="noopener noreferrer" hidden><span></span><strong></strong></a>
+          </div>
+          <div class="slide-footer">
+            <div class="launches">
+              <a class="launch" href="https://glyphtek.github.io/cryptographer/" target="_blank" rel="noopener noreferrer">Open Tool ↗</a>
+              <a class="launch" href="https://glyphtek.github.io/cryptographer/crypt.html" target="_blank" rel="noopener noreferrer">Read the Crypt ↗</a>
+            </div>
+            <span class="step-num">STAGE 03 / 04</span>
+          </div>
+        </article>
+
+        <article class="slide" data-stage="3" style="--card-bg: url('images/Image4.jpg'); --card-size: contain; --card-fill: #030c11;">
+          <div>
+            <div class="slide-top">
+              <span class="tag">04 · CRYPTORS</span>
+              <span class="rail">STREAM 04 → 01</span>
+            </div>
+            <h2 class="slide-title">Transcript</h2>
+            <p class="slide-desc"><strong>Translation Cryptors:</strong> Collaborative group space to compare boundary calls, audit what survived or emerged, and record decrypted crossings together.</p>
+          </div>
+          <div class="slide-footer">
+            <a class="launch" href="https://www.facebook.com/groups/1474958244705894" target="_blank" rel="noopener noreferrer">Open Group ↗</a>
+            <span class="step-num">STAGE 04 / 04</span>
+          </div>
+        </article>
+      </div>
+    </div>
+    <footer class="foot">© 2026 JV7T9 · <a href="LICENSE">MIT License</a></footer>
+  </main>
+
+  <script>
+    (function () {
+      const viewport = document.getElementById('viewport');
+      const track = document.getElementById('track');
+      const playBtn = document.getElementById('togglePlay');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const pills = [...document.querySelectorAll('#stagePills .dot')];
+
+      const baseSlides = [...track.children];
+      baseSlides.forEach((slide) => {
+        const clone = slide.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        clone.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
+        track.appendChild(clone);
+      });
+
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let isPlaying = !prefersReduced;
+      let isHovered = false;
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartOffset = 0;
+      let offset = 0;
+      let loopWidth = 0;
+      let lastTime = performance.now();
+      const speedPxPerSec = 42;
+
+      function measureLoopWidth() {
+        const firstClone = track.children[baseSlides.length];
+        if (firstClone) {
+          loopWidth = firstClone.offsetLeft;
+        } else {
+          loopWidth = track.scrollWidth / 2;
+        }
+      }
+
+      function applyTransform() {
+        if (loopWidth > 0) {
+          offset = ((offset % loopWidth) + loopWidth) % loopWidth;
+        }
+        track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+      }
+
+      function syncActiveStage() {
+        const focusX = offset + viewport.clientWidth * 0.35;
+        let closestStage = 0;
+        let closestDist = Infinity;
+
+        [...track.children].forEach((slide, idx) => {
+          const center = slide.offsetLeft + slide.offsetWidth / 2;
+          const dist = Math.abs(center - focusX);
+          if (dist < closestDist) {
+            closestDist = dist;
+            closestStage = idx % baseSlides.length;
+          }
+        });
+
+        pills.forEach((pill, idx) => {
+          pill.classList.toggle('is-active', idx === closestStage);
+        });
+      }
+
+      function updatePlayButton() {
+        playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+        playBtn.setAttribute('aria-pressed', String(!isPlaying));
+      }
+
+      function jumpToStage(stageIdx) {
+        const target = baseSlides[stageIdx];
+        if (!target) return;
+        offset = target.offsetLeft;
+        applyTransform();
+        syncActiveStage();
+      }
+
+      function stepStage(deltaIdx) {
+        const currentIdx = pills.findIndex((p) => p.classList.contains('is-active'));
+        const base = currentIdx >= 0 ? currentIdx : 0;
+        const nextIdx = (base + deltaIdx + baseSlides.length) % baseSlides.length;
+        jumpToStage(nextIdx);
+      }
+
+      pills.forEach((pill, idx) => {
+        pill.addEventListener('click', () => jumpToStage(idx));
+      });
+
+      prevBtn.addEventListener('click', () => stepStage(-1));
+      nextBtn.addEventListener('click', () => stepStage(1));
+
+      playBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        updatePlayButton();
+      });
+
+      viewport.addEventListener('mouseenter', () => { isHovered = true; });
+      viewport.addEventListener('mouseleave', () => { isHovered = false; });
+      viewport.addEventListener('focusin', () => { isHovered = true; });
+      viewport.addEventListener('focusout', () => { isHovered = false; });
+
+      const stacked = window.matchMedia('(max-width: 759px)');
+      viewport.addEventListener('scroll', () => { viewport.scrollLeft = 0; });
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (stacked.matches) return;
+        if (e.target.closest('a, button')) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartOffset = offset;
+        viewport.classList.add('is-dragging');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        offset = dragStartOffset - dx;
+        applyTransform();
+        syncActiveStage();
+      });
+
+      function endDrag() {
+        if (!isDragging) return;
+        isDragging = false;
+        viewport.classList.remove('is-dragging');
+      }
+
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      const ro = new ResizeObserver(() => {
+        measureLoopWidth();
+        applyTransform();
+        syncActiveStage();
+      });
+      ro.observe(track);
+      ro.observe(viewport);
+
+      measureLoopWidth();
+      applyTransform();
+      updatePlayButton();
+      syncActiveStage();
+
+      function tick(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+
+        if (!stacked.matches && isPlaying && !isHovered && !isDragging && loopWidth > 0) {
+          offset += speedPxPerSec * dt;
+          applyTransform();
+          syncActiveStage();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+
+      // newest Crypt on the Tool card; if it cannot be read, the card simply goes without
+      fetch('https://glyphtek.github.io/cryptographer/crypt.json', { cache: 'no-store' })
+        .then((reply) => (reply.ok ? reply.json() : Promise.reject()))
+        .then(({ runs }) => {
+          const newest = runs[runs.length - 1];
+          const title = newest.report.headline || newest.report.finding;
+          if (!title) return;
+          document.querySelectorAll('.latest').forEach((box) => {
+            box.href = `https://glyphtek.github.io/cryptographer/crypt.html#crypt-${runs.length}`;
+            box.querySelector('span').textContent = `Latest · Crypt #${String(runs.length).padStart(3, '0')} · ${newest.sealed}`;
+            box.querySelector('strong').textContent = title;
+            box.hidden = false;
+          });
+          measureLoopWidth();
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>
